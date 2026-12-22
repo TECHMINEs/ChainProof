@@ -88,6 +88,16 @@ cp .env.example .env
 docker compose up --build              # web :3000 · Postgres :5432 · Redis :6379
 ```
 
+**Builds:**
+
+| Command | Output |
+|---|---|
+| `npm run dev` | Development server at `/`, with the real API and database |
+| `npm run build -w @chainproof/web` | Full server app at `/`, run with `npm run start -w @chainproof/web` |
+| `cd apps/web && node build-pages.js` | The GitHub Pages demo in `apps/web/out/`: a static export under `/ChainProof` that answers from sample data and is read-only |
+
+The demo's data lives in `apps/web/src/lib/demo/` and uses the shared `@chainproof/types`, so a change to an API shape that the demo does not follow fails the type check. Outside the demo, sample data is never used.
+
 **Smart contracts:**
 
 ```bash

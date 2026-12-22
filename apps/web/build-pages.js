@@ -5,22 +5,8 @@ const { execSync } = require('child_process');
 const rootDir = __dirname;
 const apiDir = path.join(rootDir, 'app', 'api');
 const stashDir = path.join(rootDir, '..', '..', '.api_stash_tmp');
-const nextConfigPath = path.join(rootDir, 'next.config.js');
-const nextConfigBak = path.join(rootDir, 'next.config.js.bak');
 
 console.log('Preparing the static export for GitHub Pages');
-
-fs.copyFileSync(nextConfigPath, nextConfigBak);
-
-let cfg = fs.readFileSync(nextConfigPath, 'utf8');
-cfg = cfg.replace(
-  'reactStrictMode: true,',
-  `reactStrictMode: true,
-  output: 'export',
-  basePath: '/ChainProof',
-  images: { unoptimized: true },`
-);
-fs.writeFileSync(nextConfigPath, cfg);
 
 let stashed = false;
 if (fs.existsSync(apiDir)) {
@@ -33,7 +19,11 @@ if (fs.existsSync(apiDir)) {
 
 try {
   console.log('Running next build');
-  execSync('npx next build --no-lint', { stdio: 'inherit', cwd: rootDir });
+  execSync('npx next build --no-lint', {
+    stdio: 'inherit',
+    cwd: rootDir,
+    env: { ...process.env, PAGES_BUILD: '1' },
+  });
 
   const outDir = path.join(rootDir, 'out');
   if (fs.existsSync(outDir)) {
@@ -44,17 +34,13 @@ try {
   }
   console.log('Static export written to out/');
 } catch (err) {
-  console.error('❌ Build failed:', err);
+  console.error('Build failed:', err);
   process.exitCode = 1;
 } finally {
   if (stashed && fs.existsSync(stashDir)) {
     console.log('Restoring server route handlers');
     fs.cpSync(stashDir, apiDir, { recursive: true });
     fs.rmSync(stashDir, { recursive: true, force: true });
-  }
-  if (fs.existsSync(nextConfigBak)) {
-    fs.copyFileSync(nextConfigBak, nextConfigPath);
-    fs.rmSync(nextConfigBak);
   }
   console.log('Done');
 }

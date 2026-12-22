@@ -7,6 +7,7 @@ import {
 import ErrorBoundary from '@/components/ErrorBoundary'
 import CustomTooltip from '@/components/charts/ChartTooltip'
 import type { AnalyticsOverview, TransfersByDayEntry, EvidenceByTypeEntry, OfficerActivity, AnomalyEntry } from '@chainproof/types'
+import Icon from '@/components/Icon'
 
 const COLORS = ['#FF2626', '#ff6b6b', '#ff9e9e', '#A9A9A9', '#FFFFFF', '#39FF14']
 
@@ -60,7 +61,7 @@ export default function AnalyticsPage() {
   if (unauthorized) {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-center">
-        <span className="text-4xl mb-4">🔒</span>
+        <Icon name="lock" className="w-10 h-10 mb-4 text-brand-500" />
         <h2 className="text-xl font-bold text-white mb-2">Access Restricted</h2>
         <p className="text-neutral-500">Analytics are available to ADMIN and AUDITOR roles only.</p>
       </div>
@@ -164,7 +165,7 @@ export default function AnalyticsPage() {
 
         {/* Anomalies */}
         {anomalies.length > 0 && (
-          <Section title="🚨 Integrity Anomalies">
+          <Section title="Integrity Anomalies">
             <div className="space-y-2">
               {anomalies.map((a) => (
                 <div key={a.id} className="flex items-center justify-between p-3 bg-brand-500/5 border border-brand-500/20 rounded-lg">

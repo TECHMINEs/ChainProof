@@ -2,6 +2,7 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { BASE_PATH } from '@/lib/basePath'
 
 const links = [
   {
@@ -46,7 +47,7 @@ function NavLinks({ onClick }: { onClick?: () => void }) {
         // Exact match for /dashboard, prefix match for others
         const isActive = link.href === '/dashboard'
           ? pathname === '/dashboard'
-          : pathname === link.href || pathname.startsWith(link.href + '/')
+          : pathname === link.href || (pathname.startsWith(link.href + '/') && !links.some(l => l.href === pathname))
         return (
           <Link
             key={link.href}
@@ -73,16 +74,11 @@ function NavLinks({ onClick }: { onClick?: () => void }) {
 const Logo = () => (
   <div className="flex items-center gap-3">
     <img
-      src="/ChainProof/logo-mark.svg"
+      src={`${BASE_PATH}/logo-mark.svg`}
       alt="ChainProof logo"
       width={40}
       height={40}
       className="w-10 h-10 flex-shrink-0"
-      onError={(e) => {
-        if (e.currentTarget.src.includes('/ChainProof/logo-mark.svg')) {
-          e.currentTarget.src = '/logo-mark.svg';
-        }
-      }}
     />
     <div className="grid leading-none">
       <span className="font-display font-bold text-xl tracking-[0.03em] text-white uppercase">Chain<span className="text-[#FF2626]">Proof</span></span>

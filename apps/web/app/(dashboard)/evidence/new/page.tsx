@@ -152,7 +152,7 @@ export default function RegisterEvidencePage() {
                 </svg>
                 Computing SHA-256 & Uploading to IPFS…
               </span>
-            ) : '🔒 Register Evidence Securely'}
+            ) : 'Register Evidence Securely'}
           </button>
         </form>
       </div>

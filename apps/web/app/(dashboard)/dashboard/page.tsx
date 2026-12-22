@@ -5,13 +5,14 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import Icon, { type IconName } from '@/components/Icon'
 import CustomTooltip from '@/components/charts/ChartTooltip'
 import type { AnalyticsOverview, TransfersByDayEntry, EvidenceByTypeEntry, Evidence, Transfer } from '@chainproof/types'
 
 const NEON_RED = '#FF2626'
 const COLORS = ['#FF2626', '#ff6b6b', '#ff9e9e', '#ffc8c8', '#A9A9A9', '#FFFFFF']
 
-function StatCard({ title, value, icon }: { title: string; value: string | number; icon: string }) {
+function StatCard({ title, value, icon }: { title: string; value: string | number; icon: IconName }) {
   return (
     <div className="card relative">
       <div className="flex items-start justify-between mb-4">
@@ -19,7 +20,7 @@ function StatCard({ title, value, icon }: { title: string; value: string | numbe
           <p className="text-xs text-neutral-500 uppercase tracking-wider mb-1">{title}</p>
           <p className="text-3xl font-extrabold text-white tracking-tight">{value}</p>
         </div>
-        <span className="text-2xl opacity-60">{icon}</span>
+        <Icon name={icon} className="w-5 h-5 text-brand-500" />
       </div>
       <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-brand-500/60 via-brand-500/20 to-transparent rounded-b-xl" />
     </div>
@@ -51,26 +52,9 @@ export default function DashboardPage() {
       fetch('/api/analytics/transfers-by-day').then(r => r.json()).catch(() => ({ data: [] })),
       fetch('/api/analytics/evidence-by-type').then(r => r.json()).catch(() => ({ data: [] })),
     ]).then(([overview, tbd, ebt]) => {
-      const ov = overview?.data || overview
-      if (ov) {
-        setStats({
-          totalCases: ov.totalCases ?? ov.activeCases ?? 2,
-          totalEvidence: ov.totalEvidence ?? 3,
-          totalTransfers: ov.totalTransfers ?? ov.pendingTransfers ?? 2,
-          tamperAlerts: ov.tamperAlerts ?? 0,
-          avgIntegrityScore: Math.round(ov.avgIntegrityScore ?? ov.integrityScore ?? 100),
-          activeOfficers: ov.activeOfficers ?? 4,
-        })
-        setIsAdmin(true)
-      } else {
-        setStats({
-          totalCases: 2,
-          totalEvidence: 3,
-          totalTransfers: 2,
-          tamperAlerts: 0,
-          avgIntegrityScore: 100,
-          activeOfficers: 4,
-        })
+      // Officers get a 403 here and see their own summary instead. Figures are never filled in.
+      if (overview?.data) {
+        setStats(overview.data)
         setIsAdmin(true)
       }
       if (tbd?.data) setTransfers(tbd.data)
@@ -103,20 +87,20 @@ export default function DashboardPage() {
         {/* Admin stats */}
         {isAdmin && stats && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <StatCard title="Cases" value={stats.totalCases} icon="📁" />
-            <StatCard title="Evidence" value={stats.totalEvidence} icon="🔬" />
-            <StatCard title="Transfers" value={stats.totalTransfers} icon="🔄" />
-            <StatCard title="Tamper Alerts" value={stats.tamperAlerts} icon="🚨" />
-            <StatCard title="Avg Integrity" value={`${stats.avgIntegrityScore}%`} icon="🛡️" />
-            <StatCard title="Active Officers" value={stats.activeOfficers} icon="👮" />
+            <StatCard title="Cases" value={stats.totalCases} icon="folder" />
+            <StatCard title="Evidence" value={stats.totalEvidence} icon="document" />
+            <StatCard title="Transfers" value={stats.totalTransfers} icon="swap" />
+            <StatCard title="Tamper Alerts" value={stats.tamperAlerts} icon="alert" />
+            <StatCard title="Avg Integrity" value={`${stats.avgIntegrityScore}%`} icon="shield" />
+            <StatCard title="Active Officers" value={stats.activeOfficers} icon="users" />
           </div>
         )}
 
         {/* Non-admin user summary */}
         {!isAdmin && (
           <div className="grid grid-cols-2 gap-4">
-            <StatCard title="My Evidence Items" value={myEvidence.length} icon="🔬" />
-            <StatCard title="My Transfers" value={myTransfers.length} icon="🔄" />
+            <StatCard title="My Evidence Items" value={myEvidence.length} icon="document" />
+            <StatCard title="My Transfers" value={myTransfers.length} icon="swap" />
           </div>
         )}
 
@@ -190,7 +174,7 @@ export default function DashboardPage() {
         {isAdmin && stats && stats.tamperAlerts > 0 && (
           <div className="card border-brand-500/40 bg-brand-500/5">
             <div className="flex items-center gap-3">
-              <span className="text-2xl animate-pulse-neon">🚨</span>
+              <Icon name="alert" className="w-7 h-7 text-brand-500 animate-pulse-neon" />
               <div>
                 <p className="text-brand-400 font-bold">{stats.tamperAlerts} Tamper Alert{stats.tamperAlerts > 1 ? 's' : ''} Detected</p>
                 <p className="text-neutral-500 text-sm">Evidence integrity has degraded. Immediate review required.</p>

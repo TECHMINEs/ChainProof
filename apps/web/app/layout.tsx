@@ -4,6 +4,7 @@ import localFont from 'next/font/local'
 import BrandBar from '@/components/brand/BrandBar'
 import BrandFooter from '@/components/brand/BrandFooter'
 import DemoInitializer from '@/components/DemoInitializer'
+import { BASE_PATH, IS_DEMO } from '@/lib/basePath'
 
 const fontDisplay = localFont({ src: [
   { path: './fonts/chakra-500.ttf', weight: '500' },
@@ -25,7 +26,7 @@ const fontVariables = `${fontDisplay.variable} ${fontBody.variable} ${fontMono.v
 export const metadata: Metadata = {
   title: 'ChainProof — Forensic Evidence Chain of Custody',
   description: 'Cryptographically secure forensic evidence chain of custody',
-  manifest: '/manifest.json',
+  manifest: `${BASE_PATH}/manifest.json`,
 }
 
 export const viewport: Viewport = {
@@ -40,12 +41,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={fontVariables}>
       <head>
-        <link rel="icon" href="/ChainProof/logo-mark.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/ChainProof/apple-touch-icon.png" />
+        <link rel="icon" href={`${BASE_PATH}/logo-mark.svg`} type="image/svg+xml" />
+        <link rel="apple-touch-icon" href={`${BASE_PATH}/apple-touch-icon.png`} />
       </head>
       <body className="min-h-screen text-white flex flex-col">
         <DemoInitializer />
-        <BrandBar project="ChainProof — Forensic Chain of Custody" />
+        <BrandBar project="ChainProof — Forensic Chain of Custody" demo={IS_DEMO} />
         <div className="flex-1 flex flex-col">
           {children}
         </div>

@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import type { PublicVerificationResult } from '@chainproof/types'
+import { BASE_PATH } from '@/lib/basePath'
+import Icon from '@/components/Icon'
 
 export default function VerificationPortalPage() {
   const { evidenceId } = useParams()
@@ -28,16 +30,11 @@ export default function VerificationPortalPage() {
       <div className="tm-card w-full max-w-2xl overflow-hidden">
         <div className="p-8 text-center bg-[#050505] border-b border-line">
           <img
-            src="/ChainProof/logo-mark.svg"
+            src={`${BASE_PATH}/logo-mark.svg`}
             alt="ChainProof logo"
             width={64}
             height={64}
             className="w-16 h-16 mx-auto mb-4"
-            onError={(e) => {
-              if (e.currentTarget.src.includes('/ChainProof/logo-mark.svg')) {
-                e.currentTarget.src = '/logo-mark.svg';
-              }
-            }}
           />
           <h1 className="text-3xl font-bold tracking-tight">ChainProof Verification Portal</h1>
           <p className="text-neutral-400 mt-2">Public Chain of Custody Validation</p>
@@ -51,7 +48,7 @@ export default function VerificationPortalPage() {
             </div>
           ) : error ? (
             <div className="text-center py-12 bg-red-900/20 rounded-xl border border-red-500/30">
-              <span className="text-4xl block mb-4">❌</span>
+              <Icon name="cross" className="w-10 h-10 mx-auto mb-4 text-brand-500" />
               <h2 className="text-xl font-bold text-red-400 mb-2">Verification Failed</h2>
               <p className="text-neutral-400">{error}</p>
             </div>
