@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth/session';
 import redis from '@/lib/redis/client';
 import { ethers } from 'ethers';
 import { z } from 'zod';
+import { logAudit } from '@/lib/audit/logger';
 
 const verifySchema = z.object({
   address: z.string().min(1),
@@ -25,7 +26,12 @@ export async function POST(request: Request) {
     }
 
     const expectedMessage = `Link wallet to ChainProof: ${storedNonce}`;
-    const recoveredAddress = ethers.verifyMessage(expectedMessage, data.signature);
+    let recoveredAddress = '';
+    try {
+      recoveredAddress = ethers.verifyMessage(expectedMessage, data.signature);
+    } catch {
+      // A malformed signature recovers no address and fails the comparison below
+    }
 
     if (recoveredAddress.toLowerCase() !== data.address.toLowerCase()) {
       return NextResponse.json({ error: 'Signature verification failed' }, { status: 401 });
@@ -48,6 +54,18 @@ export async function POST(request: Request) {
     await prisma.user.update({
       where: { id: session.user.id },
       data: { walletAddress: data.address }
+    });
+
+    // A linked wallet can sign custody transfers, so linking one is on the record.
+    await logAudit({
+      userId: session.user.id,
+      action: 'WALLET_LINKED',
+      entityType: 'User',
+      entityId: session.user.id,
+      details: { address: data.address },
+      ipAddress: request.headers.get('x-forwarded-for') ?? undefined,
+      userAgent: request.headers.get('user-agent') ?? undefined,
+      severity: 'MEDIUM',
     });
 
     return NextResponse.json({ success: true, address: data.address });

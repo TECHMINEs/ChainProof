@@ -1,6 +1,6 @@
 import type {
   AnalyticsOverview, AuditLog, AuthUser, Case, Evidence, EvidenceByTypeEntry, IntegrityVerificationResult,
-  OfficerActivity, PublicVerificationResult, Transfer, TransfersByDayEntry, UserSummary,
+  OfficerActivity, PublicVerificationResult, SigningMethods, Transfer, TransfersByDayEntry, UserSummary,
 } from '@chainproof/types';
 
 // Sample data for the browser demo. Everything is typed with the API's own response types, and
@@ -20,6 +20,9 @@ export const sampleUsers: AuthUser[] = [
   user('OFFICER-005', 'Agent S. Ross', 'OFFICER', 'Corporate Audit', 'CA-037'),
   user('CUSTODIAN-001', 'Central Lab Custodian', 'REGISTRAR', 'Central Crime Lab', 'CL-009'),
 ];
+
+// The demo has no server to register a passkey or wallet with
+export const sampleSigningMethods: SigningMethods = { passkeys: [], walletAddress: null };
 
 const summary = (id: string): UserSummary => {
   const found = sampleUsers.find((u) => u.id === id)!;

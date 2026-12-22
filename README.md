@@ -75,6 +75,8 @@ Other keys are optional. Without Pinata, Polygon, Cloudinary, SendGrid or Twilio
 
 **Seeded admin:** Employee ID `ADMIN-001`, password `admin-password-2026`. Change it immediately outside local development.
 
+**Signing transfers:** accepting a transfer needs a signature, so each user first opens **Signing Methods** in the sidebar and registers a passkey or links a browser wallet. Passkeys work only when `RP_ID` and `EXPECTED_ORIGIN` match the address in the browser (`localhost` and `http://localhost:3000` in local development).
+
 **Background report worker** (generates certificate PDFs):
 
 ```bash
@@ -110,7 +112,8 @@ npm run deploy                         # deploy, in another; copy the address in
 ## Key Features
 
 - **Evidence registration:** each exhibit gets a SHA-256 metadata hash, an IPFS CID, a photo with EXIF/GPS extraction, a QR label and an on-chain `registerEvidence` record.
-- **Custody transfers:** a two-party hand-off with a Groth16 proof binding both officers, a combined data hash and on-chain `recordTransfer`.
+- **Signed custody transfers:** the receiving officer accepts by signing with a passkey or their linked Ethereum wallet. The server verifies the signature against that officer's registered key and stores it with the transfer, so it can be checked again later. Each hand-off also has a Groth16 proof binding both officers, a combined data hash and on-chain `recordTransfer`.
+- **Admin acceptance on the record:** an admin can accept for another officer only with their own signature and a written reason, and never for a transfer they started. The stored signature, the sender's notification and a flagged audit entry all name the admin, the officer and the reason.
 - **Three-layer integrity verification:** database, IPFS and blockchain are compared, discrepancies are scored, and admins are alerted automatically on tampering.
 - **Merkle checkpoints:** batches of evidence hashes are rolled into a single on-chain root.
 - **Public verification portal:** anyone can confirm an exhibit's status and blockchain sync via `/verify/:id`, without logging in.
@@ -122,7 +125,7 @@ npm run deploy                         # deploy, in another; copy the address in
 ## Engineering Highlights
 
 - **End-to-end type safety.** TypeScript runs in strict mode. Pages consume the shared `@chainproof/types` domain models, and Prisma `where`/JSON inputs are fully typed, with no `any` in the codebase.
-- **WebAuthn byte handling done right.** Credential IDs are persisted as base64url and converted to bytes in a single helper. Passkey options and assertions round-trip correctly with SimpleWebAuthn v9.
+- **WebAuthn byte handling done right.** Credential IDs are persisted as base64url and converted to bytes in a single helper. Passkey options and assertions round-trip correctly with SimpleWebAuthn 13.
 - **Least-privilege responses.** User relations are embedded through a shared `publicUserSelect`, so password hashes can never leak into API payloads.
 - **Composable access control.** RBAC is expressed as a Prisma filter and combined with search clauses via `AND`, rather than overwriting them.
 - **Uniform error contract.** `serverError()` logs the real failure on the server and returns a generic message, so stack traces never reach the client.
@@ -131,7 +134,9 @@ npm run deploy                         # deploy, in another; copy the address in
 ## Known Limitations
 
 - **ZK proofs fall back to simulation:** the Circom circuit artefacts (`public/zk/transfer.wasm`, `transfer_final.zkey`) are not committed. Until they are generated, transfers store a clearly marked simulated proof.
-- **Dashboard transfer acceptance is not cryptographically signed:** it relies on the authenticated session. The passkey and wallet verification paths exist server-side, but there is no UI for passkey registration, wallet linking or signing yet.
+- **Adding a signing method needs only a signed-in session:** registering a passkey or linking a wallet does not ask for the password again. Each one is written to the audit log.
+- **Signatures are stored off-chain:** the on-chain `recordTransfer` entry holds the receiving officer's address and the combined data hash, not the signature or the fact that an admin accepted.
+- **Older transfers may be unsigned:** transfers accepted before signatures were enforced hold placeholder text, and the transfers page shows them as "No verified signature".
 
 ---
 

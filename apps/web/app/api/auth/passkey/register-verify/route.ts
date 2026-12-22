@@ -3,9 +3,8 @@ import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
 import redis from '@/lib/redis/client';
 import { verifyRegistrationResponse } from '@simplewebauthn/server';
-
-const RP_ID = process.env.RP_ID || 'localhost';
-const EXPECTED_ORIGIN = process.env.EXPECTED_ORIGIN || 'http://localhost:3000';
+import { EXPECTED_ORIGIN, RP_ID } from '@/lib/auth/webauthn';
+import { logAudit } from '@/lib/audit/logger';
 
 // The challenge comes from Redis, never from the client.
 export async function POST(request: Request) {
@@ -30,11 +29,14 @@ export async function POST(request: Request) {
       expectedChallenge: storedChallenge,
       expectedOrigin: EXPECTED_ORIGIN,
       expectedRPID: RP_ID,
+    }).catch((err: unknown) => {
+      console.warn('Passkey registration rejected:', err instanceof Error ? err.message : err);
+      return null;
     });
 
     await redis.del(challengeKey);
 
-    if (!verification.verified || !verification.registrationInfo) {
+    if (!verification?.verified || !verification.registrationInfo) {
       return NextResponse.json({ error: 'Verification failed' }, { status: 400 });
     }
 
@@ -44,17 +46,29 @@ export async function POST(request: Request) {
     if (existingCredentials.some(c => c.credentialId === credential.id)) {
       return NextResponse.json({ error: 'This passkey is already registered.' }, { status: 409 });
     }
- 
-     await prisma.passkeyCredential.create({
-       data: {
-         userId: session.user.id,
-         credentialId: credential.id,
-         publicKey: Buffer.from(credential.publicKey),
-         counter: BigInt(credential.counter),
+
+    await prisma.passkeyCredential.create({
+      data: {
+        userId: session.user.id,
+        credentialId: credential.id,
+        publicKey: Buffer.from(credential.publicKey),
+        counter: BigInt(credential.counter),
         transports: (body.response?.transports as string[]) ?? [],
         deviceType: verification.registrationInfo.credentialDeviceType,
         backedUp: verification.registrationInfo.credentialBackedUp,
       }
+    });
+
+    // A passkey can sign custody transfers, so adding one is on the record.
+    await logAudit({
+      userId: session.user.id,
+      action: 'PASSKEY_REGISTERED',
+      entityType: 'User',
+      entityId: session.user.id,
+      details: { credentialId: credential.id },
+      ipAddress: request.headers.get('x-forwarded-for') ?? undefined,
+      userAgent: request.headers.get('user-agent') ?? undefined,
+      severity: 'MEDIUM',
     });
 
     return NextResponse.json({ verified: true });

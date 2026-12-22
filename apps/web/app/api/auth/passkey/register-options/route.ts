@@ -5,10 +5,9 @@ import redis from '@/lib/redis/client';
 import { generateRegistrationOptions } from '@simplewebauthn/server';
 import { isoUint8Array } from '@simplewebauthn/server/helpers';
 import { serverError } from '@/lib/http/errors';
-import { toCredentialDescriptor } from '@/lib/auth/webauthn';
+import { RP_ID, toCredentialDescriptor } from '@/lib/auth/webauthn';
 
 const RP_NAME = 'ChainProof';
-const RP_ID = process.env.RP_ID || 'localhost';
 
 export async function GET() {
   try {
@@ -29,7 +28,8 @@ export async function GET() {
       excludeCredentials: existingCredentials.map(toCredentialDescriptor),
       authenticatorSelection: {
         residentKey: 'preferred',
-        userVerification: 'preferred',
+        // register-verify rejects passkeys that did not check a PIN or biometric
+        userVerification: 'required',
       },
     });
 

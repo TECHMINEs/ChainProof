@@ -259,11 +259,52 @@ export interface CreateTransferRequest {
   notes?: string;
 }
 
-export interface SignTransferRequest {
-  signature: string;
-  signatureType: 'passkey' | 'wallet';
-  latitude?: number;
-  longitude?: number;
+/** Body of POST /api/transfers/:id/sign. `reason` is required when an admin accepts for someone else. */
+export type SignTransferRequest = (
+  | { signatureType: 'passkey'; authResponse: object }
+  | { signatureType: 'wallet'; signature: string }
+) & { reason?: string };
+
+export interface SignerIdentity {
+  userId: string;
+  employeeId: string;
+  name: string;
+}
+
+/** A verified signature, with everything needed to check it again later. */
+export type SignatureProof =
+  | {
+      signatureType: 'passkey';
+      credentialId: string;
+      publicKey: string;
+      authenticatorData: string;
+      clientDataJSON: string;
+      signature: string;
+    }
+  | { signatureType: 'wallet'; address: string; message: string; signature: string };
+
+/** Stored as JSON in Transfer.toSignature. `signedBy` is the person who really signed. */
+export type TransferSignatureRecord = SignatureProof & {
+  version: 1;
+  transferId: string;
+  signedBy: SignerIdentity;
+  /** Set only when an admin signed in place of the receiving officer. */
+  onBehalfOf?: SignerIdentity;
+  reason?: string;
+  verifiedAt: string;
+};
+
+export interface SigningPasskey {
+  id: string;
+  deviceType: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** Response of GET /api/auth/signing-methods. */
+export interface SigningMethods {
+  passkeys: SigningPasskey[];
+  walletAddress: string | null;
 }
 
 // ── ZK Proof ──

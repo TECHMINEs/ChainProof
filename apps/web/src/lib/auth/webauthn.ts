@@ -1,5 +1,8 @@
 import type { AuthenticatorTransportFuture, WebAuthnCredential } from '@simplewebauthn/server';
 
+export const RP_ID = process.env.RP_ID || 'localhost';
+export const EXPECTED_ORIGIN = process.env.EXPECTED_ORIGIN || 'http://localhost:3000';
+
 /**
  * Converts stored passkeys to the shapes SimpleWebAuthn expects. Credential IDs are base64url
  * strings on both sides; these helpers are the single place the mapping happens.

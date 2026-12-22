@@ -1,6 +1,6 @@
 import {
-  sampleAnalytics, sampleAuditLogs, sampleCases, sampleEvidence, sampleIntegrityResult, sampleTransfers, sampleUsers,
-  sampleVerification,
+  sampleAnalytics, sampleAuditLogs, sampleCases, sampleEvidence, sampleIntegrityResult, sampleSigningMethods, sampleTransfers,
+  sampleUsers, sampleVerification,
 } from './demoData';
 import { BASE_PATH, IS_DEMO } from '@/lib/basePath';
 
@@ -37,7 +37,8 @@ async function answer(method: string, url: URL, body: unknown): Promise<Response
   }
 
   // Nothing is stored in the demo, so a change is refused instead of appearing to succeed.
-  if (method !== 'GET') {
+  // Challenge requests are the first step of a change, so they are refused before any passkey or wallet prompt.
+  if (method !== 'GET' || /\/(sign-challenge|link-challenge|register-options)$/.test(path)) {
     return json({ error: 'This browser demo is read-only. Run ChainProof locally to save changes.' }, 403);
   }
 
@@ -80,6 +81,7 @@ async function answer(method: string, url: URL, body: unknown): Promise<Response
   }
 
   switch (path) {
+    case '/api/auth/signing-methods': return json({ data: sampleSigningMethods });
     case '/api/transfers': return json({ data: sampleTransfers });
     case '/api/admin/users': return json({ data: sampleUsers });
     case '/api/users/officers': return json({ data: sampleUsers.filter((u) => u.role !== 'ADMIN') });
