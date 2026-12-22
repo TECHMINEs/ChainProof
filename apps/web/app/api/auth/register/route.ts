@@ -8,7 +8,7 @@ import bcrypt from 'bcryptjs';
 const registerSchema = z.object({
   employeeId: z.string().min(1),
   name: z.string().min(1),
-  email: z.string().email(),
+  email: z.email(),
   password: z.string().min(8),
   role: z.enum([USER_ROLES.ADMIN, USER_ROLES.OFFICER, USER_ROLES.REGISTRAR, USER_ROLES.AUDITOR]),
   department: z.string().min(1),
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ user: userPayload }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation Error', details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Validation Error', details: error.issues }, { status: 400 });
     }
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

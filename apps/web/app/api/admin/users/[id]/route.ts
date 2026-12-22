@@ -6,12 +6,13 @@ import { z } from 'zod';
 import { UserRole } from '@prisma/client';
 
 const updateUserSchema = z.object({
-  role: z.nativeEnum(UserRole).optional(),
+  role: z.enum(UserRole).optional(),
   department: z.string().optional(),
   isActive: z.boolean().optional(),
 });
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session || session.user.role !== 'ADMIN') {
@@ -38,7 +39,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ data: updatedUser });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation Error', details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Validation Error', details: error.issues }, { status: 400 });
     }
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

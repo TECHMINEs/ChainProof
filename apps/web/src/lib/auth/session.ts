@@ -37,7 +37,7 @@ export async function decrypt(input: string): Promise<SessionPayload | null> {
 
 export async function getSession(): Promise<SessionPayload | null> {
   try {
-    const session = cookies().get('session')?.value;
+    const session = (await cookies()).get('session')?.value;
     if (!session) return null;
     return await decrypt(session);
   } catch {
@@ -48,7 +48,7 @@ export async function getSession(): Promise<SessionPayload | null> {
 export async function setSession(user: AuthUser): Promise<void> {
   const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const session = await encrypt({ user, expires: expires.toISOString() });
-  cookies().set('session', session, {
+  (await cookies()).set('session', session, {
     expires,
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -58,7 +58,7 @@ export async function setSession(user: AuthUser): Promise<void> {
 }
 
 export async function clearSession(): Promise<void> {
-  cookies().set('session', '', {
+  (await cookies()).set('session', '', {
     expires: new Date(0),
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

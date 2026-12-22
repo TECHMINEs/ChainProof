@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { reportQueue } from '@/lib/queue/reportQueue';
 import { serverError } from '@/lib/http/errors';
 
-export async function GET(_req: Request, { params }: { params: { jobId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ jobId: string }> }) {
+  const params = await props.params;
   try {
     const job = await reportQueue.getJob(params.jobId);
     
@@ -11,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: { jobId: string }
     }
 
     const state = await job.getState();
-    const progress = await job.progress();
+    const progress = job.progress;
     const result = job.returnvalue;
 
     return NextResponse.json({

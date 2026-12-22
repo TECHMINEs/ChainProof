@@ -37,7 +37,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:generate
-      - run: npx next lint
+      - run: npm run lint
         working-directory: apps/web
       - run: npx tsc --noEmit -p .
         working-directory: apps/web

@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { autoTable } from 'jspdf-autotable';
 import type { Evidence, Transfer, MerkleCheckpoint } from '@chainproof/types';
 
 type DateLike = Date | string;

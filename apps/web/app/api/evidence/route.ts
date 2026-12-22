@@ -16,8 +16,8 @@ const evidenceQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(10),
   search: z.string().max(100).optional(),
-  status: z.nativeEnum(EVIDENCE_STATUSES).optional(),
-  type: z.nativeEnum(EVIDENCE_TYPES).optional(),
+  status: z.enum(EVIDENCE_STATUSES).optional(),
+  type: z.enum(EVIDENCE_TYPES).optional(),
 });
 
 export async function GET(request: Request) {
@@ -58,7 +58,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ evidence, total, page: query.page, pageSize: query.pageSize });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation Error', details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Validation Error', details: error.issues }, { status: 400 });
     }
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
     const formData = await request.formData();
     const caseId = formData.get('caseId') as string;
-    const typeResult = z.nativeEnum(EVIDENCE_TYPES).safeParse(formData.get('type') ?? EVIDENCE_TYPES.OTHER);
+    const typeResult = z.enum(EVIDENCE_TYPES).safeParse(formData.get('type') ?? EVIDENCE_TYPES.OTHER);
     if (!typeResult.success) {
       return NextResponse.json({ error: 'Invalid evidence type' }, { status: 400 });
     }

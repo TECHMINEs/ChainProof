@@ -38,20 +38,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Verification failed' }, { status: 400 });
     }
 
-    const { credentialID, credentialPublicKey, counter } = verification.registrationInfo;
-    const encodedCredentialId = Buffer.from(credentialID).toString('base64url');
+    const { credential } = verification.registrationInfo;
 
     // Reject re-registering an authenticator that is already bound to this account
-    if (existingCredentials.some(c => c.credentialId === encodedCredentialId)) {
+    if (existingCredentials.some(c => c.credentialId === credential.id)) {
       return NextResponse.json({ error: 'This passkey is already registered.' }, { status: 409 });
     }
  
      await prisma.passkeyCredential.create({
        data: {
          userId: session.user.id,
-         credentialId: encodedCredentialId,
-         publicKey: Buffer.from(credentialPublicKey),
-         counter: BigInt(counter),
+         credentialId: credential.id,
+         publicKey: Buffer.from(credential.publicKey),
+         counter: BigInt(credential.counter),
         transports: (body.response?.transports as string[]) ?? [],
         deviceType: verification.registrationInfo.credentialDeviceType,
         backedUp: verification.registrationInfo.credentialBackedUp,

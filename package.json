@@ -15,6 +15,11 @@
     "contracts:deploy": "npm run deploy -w @chainproof/contracts",
     "crypto:build": "npm run build -w @chainproof/crypto"
   },
+  "overrides": {
+    "recharts": {
+      "react-is": "^19.0.0"
+    }
+  },
   "devDependencies": {
     "tsconfig-paths": "^4.2.0"
   }

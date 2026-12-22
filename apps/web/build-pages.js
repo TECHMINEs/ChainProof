@@ -19,7 +19,7 @@ if (fs.existsSync(apiDir)) {
 
 try {
   console.log('Running next build');
-  execSync('npx next build --no-lint', {
+  execSync('npx next build', {
     stdio: 'inherit',
     cwd: rootDir,
     env: { ...process.env, PAGES_BUILD: '1' },

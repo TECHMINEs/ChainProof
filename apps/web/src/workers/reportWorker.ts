@@ -1,5 +1,6 @@
 // Report queue worker. Run as its own process: npx ts-node apps/web/src/workers/reportWorker.ts
-import { reportQueue } from '../lib/queue/reportQueue';
+import { Worker } from 'bullmq';
+import { queueConnection, REPORT_QUEUE, type ReportJob } from '../lib/queue/reportQueue';
 import prisma from '../lib/prisma';
 import QRCode from 'qrcode';
 import { sendEmail } from '../lib/notifications/emailService';
@@ -9,7 +10,7 @@ const APP_ORIGIN = process.env.EXPECTED_ORIGIN || 'http://localhost:3000';
 
 console.log('[ReportWorker] Starting report queue worker...');
 
-reportQueue.process(async (job) => {
+const worker = new Worker<ReportJob>(REPORT_QUEUE, async (job) => {
   const { evidenceId, caseId, reportType, generatedById } = job.data;
 
   console.log(`[ReportWorker] Processing ${reportType} for evidence ${evidenceId}`);
@@ -99,19 +100,19 @@ reportQueue.process(async (job) => {
     return { success: true, reportId: report.id };
   } catch (error) {
     console.error(`[ReportWorker] Failed to generate report:`, error);
-    throw error; // Bull will retry based on job config
+    throw error; // BullMQ will retry based on job config
   }
-});
+}, { connection: queueConnection });
 
-reportQueue.on('completed', (job) => {
+worker.on('completed', (job) => {
   console.log(`[ReportWorker] Job ${job.id} completed`);
 });
 
-reportQueue.on('failed', (job, err) => {
-  console.error(`[ReportWorker] Job ${job.id} failed:`, err.message);
+worker.on('failed', (job, err) => {
+  console.error(`[ReportWorker] Job ${job?.id} failed:`, err.message);
 });
 
 process.on('SIGTERM', async () => {
-  await reportQueue.close();
+  await worker.close();
   process.exit(0);
 });

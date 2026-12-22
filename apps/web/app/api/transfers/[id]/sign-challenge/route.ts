@@ -4,7 +4,8 @@ import redis from '@/lib/redis/client';
 import crypto from 'crypto';
 import { serverError } from '@/lib/http/errors';
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

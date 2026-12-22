@@ -17,7 +17,7 @@ const syncPayloadSchema = z.object({
   deviceId: z.string().min(1),
   actions: z.array(z.discriminatedUnion('type', [
     z.object({ type: z.literal('SCAN'), payload: scanPayloadSchema }),
-    z.object({ type: z.literal('SIGN'), payload: z.object({ transferId: z.string().min(1) }).passthrough() }),
+    z.object({ type: z.literal('SIGN'), payload: z.looseObject({ transferId: z.string().min(1) }) }),
   ])).max(500),
 });
 
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, results });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation Error', details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Validation Error', details: error.issues }, { status: 400 });
     }
     return serverError('/api/offline/sync', error);
   }

@@ -10,7 +10,7 @@ import { publicUserSelect } from '@/lib/selects';
 const querySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
-  severity: z.nativeEnum(ALERT_SEVERITIES).optional(),
+  severity: z.enum(ALERT_SEVERITIES).optional(),
   flagged: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
 });
 

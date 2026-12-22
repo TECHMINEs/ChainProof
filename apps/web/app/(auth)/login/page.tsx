@@ -62,7 +62,7 @@ export default function LoginPage() {
 
       const options = await optRes.json()
 
-      const authResponse = await startAuthentication(options)
+      const authResponse = await startAuthentication({ optionsJSON: options })
 
       const verifyRes = await fetch('/api/auth/passkey/auth-verify', {
         method: 'POST',

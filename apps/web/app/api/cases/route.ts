@@ -9,7 +9,7 @@ const createCaseSchema = z.object({
   caseNumber: z.string().min(1),
   title: z.string().min(1),
   description: z.string().min(1),
-  incidentDate: z.string().datetime(),
+  incidentDate: z.iso.datetime(),
   incidentLocation: z.string().min(1),
   priority: z.string().optional(),
   courtName: z.string().optional(),
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ data: newCase }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Validation Error', details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: 'Validation Error', details: error.issues }, { status: 400 });
     }
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

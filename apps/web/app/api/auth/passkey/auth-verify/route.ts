@@ -5,7 +5,7 @@ import redis from '@/lib/redis/client';
 import { verifyAuthenticationResponse } from '@simplewebauthn/server';
 import type { UserRole } from '@chainproof/types';
 import { z } from 'zod';
-import { toAuthenticatorDevice } from '@/lib/auth/webauthn';
+import { toWebAuthnCredential } from '@/lib/auth/webauthn';
 
 const RP_ID = process.env.RP_ID || 'localhost';
 const EXPECTED_ORIGIN = process.env.EXPECTED_ORIGIN || 'http://localhost:3000';
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       expectedChallenge: storedChallenge,
       expectedOrigin: EXPECTED_ORIGIN,
       expectedRPID: RP_ID,
-      authenticator: toAuthenticatorDevice(credential),
+      credential: toWebAuthnCredential(credential),
     });
 
     await redis.del(`webauthn_auth_challenge:${userId}`);

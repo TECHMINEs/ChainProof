@@ -1,10 +1,9 @@
-import { isoBase64URL } from '@simplewebauthn/server/helpers';
+import type { AuthenticatorTransportFuture, WebAuthnCredential } from '@simplewebauthn/server';
 
 /**
- * Passkey credential IDs are persisted as base64url strings, but SimpleWebAuthn v9
- * expects raw bytes. These helpers are the single place that conversion happens.
+ * Converts stored passkeys to the shapes SimpleWebAuthn expects. Credential IDs are base64url
+ * strings on both sides; these helpers are the single place the mapping happens.
  */
-export type AuthenticatorTransport = 'ble' | 'cable' | 'hybrid' | 'internal' | 'nfc' | 'smart-card' | 'usb';
 
 const KNOWN_TRANSPORTS = new Set<string>(['ble', 'cable', 'hybrid', 'internal', 'nfc', 'smart-card', 'usb']);
 
@@ -15,24 +14,23 @@ interface StoredPasskey {
   transports: string[];
 }
 
-function toTransports(transports: string[]): AuthenticatorTransport[] {
-  return transports.filter((t): t is AuthenticatorTransport => KNOWN_TRANSPORTS.has(t));
+function toTransports(transports: string[]): AuthenticatorTransportFuture[] {
+  return transports.filter((t): t is AuthenticatorTransportFuture => KNOWN_TRANSPORTS.has(t));
 }
 
 /** Shape for `allowCredentials` / `excludeCredentials` in option generation. */
 export function toCredentialDescriptor(credential: Pick<StoredPasskey, 'credentialId' | 'transports'>) {
   return {
-    id: isoBase64URL.toBuffer(credential.credentialId),
-    type: 'public-key' as const,
+    id: credential.credentialId,
     transports: toTransports(credential.transports),
   };
 }
 
-/** Shape for the `authenticator` argument of `verifyAuthenticationResponse`. */
-export function toAuthenticatorDevice(credential: StoredPasskey) {
+/** Shape for the `credential` argument of `verifyAuthenticationResponse`. */
+export function toWebAuthnCredential(credential: StoredPasskey): WebAuthnCredential {
   return {
-    credentialID: isoBase64URL.toBuffer(credential.credentialId),
-    credentialPublicKey: new Uint8Array(credential.publicKey),
+    id: credential.credentialId,
+    publicKey: new Uint8Array(credential.publicKey),
     counter: Number(credential.counter),
     transports: toTransports(credential.transports),
   };

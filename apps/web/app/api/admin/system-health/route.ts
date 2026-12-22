@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
-import { reportQueue } from '@/lib/queue/reportQueue';
+import redis from '@/lib/redis/client';
 import { serverError } from '@/lib/http/errors';
 
 export async function GET() {
@@ -33,7 +33,7 @@ export async function GET() {
 
     try {
       const start = Date.now();
-      await reportQueue.client.ping();
+      await redis.ping();
       health.services.redis = { status: 'OK', latency: Date.now() - start };
     } catch {
       health.services.redis.status = 'ERROR';

@@ -4,7 +4,8 @@ import { contractClient } from '@/lib/blockchain/contractClient';
 import { serverError } from '@/lib/http/errors';
 
 // Public verification endpoint: no auth.
-export async function GET(_req: Request, { params }: { params: { evidenceId: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ evidenceId: string }> }) {
+  const params = await props.params;
   try {
     const evidence = await prisma.evidence.findFirst({
       where: {

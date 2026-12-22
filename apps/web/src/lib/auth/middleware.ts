@@ -11,7 +11,6 @@ const PUBLIC_PATHS = [
   '/_next',
   '/favicon.ico',
   '/manifest.json',
-  '/sw.js',
   '/icon-',
 ];
 

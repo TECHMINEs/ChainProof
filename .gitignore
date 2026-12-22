@@ -44,8 +44,5 @@ coverage/
 !.vscode/extensions.json
 *.zip
 
-# next-pwa output (regenerated on every build)
-apps/web/public/sw.js
-apps/web/public/sw.js.map
-apps/web/public/workbox-*.js
-apps/web/public/workbox-*.js.map
+# Next.js rewrites this on every dev run and build
+apps/web/next-env.d.ts

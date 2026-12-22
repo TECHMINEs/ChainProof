@@ -4,12 +4,13 @@ import { getSession } from '@/lib/auth/session';
 import redis from '@/lib/redis/client';
 import { verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { logAudit } from '@/lib/audit/logger';
-import { toAuthenticatorDevice } from '@/lib/auth/webauthn';
+import { toWebAuthnCredential } from '@/lib/auth/webauthn';
 
 const RP_ID = process.env.RP_ID || 'localhost';
 const EXPECTED_ORIGIN = process.env.EXPECTED_ORIGIN || 'http://localhost:3000';
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -64,7 +65,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
         expectedChallenge: storedChallenge,
         expectedOrigin: EXPECTED_ORIGIN,
         expectedRPID: RP_ID,
-        authenticator: toAuthenticatorDevice(credential),
+        credential: toWebAuthnCredential(credential),
       });
 
       if (verification.verified) {

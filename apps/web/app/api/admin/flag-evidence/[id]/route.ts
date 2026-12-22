@@ -4,7 +4,8 @@ import { getSession } from '@/lib/auth/session';
 import { contractClient } from '@/lib/blockchain/contractClient';
 import { serverError } from '@/lib/http/errors';
 
-export async function POST(_req: Request, { params }: { params: { id: string } }) {
+export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const session = await getSession();
     if (!session || session.user.role !== 'ADMIN') {

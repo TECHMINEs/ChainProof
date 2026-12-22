@@ -8,7 +8,7 @@
 
 [![ChainProof CI](https://github.com/TECHMINEs/ChainProof/actions/workflows/ci.yml/badge.svg)](https://github.com/TECHMINEs/ChainProof/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?logo=postgresql&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma)
 ![Solidity](https://img.shields.io/badge/Solidity-0.8.24-363636?logo=solidity)
@@ -24,14 +24,14 @@ ChainProof records every hand-off of a forensic exhibit, from seizure through la
 
 ```mermaid
 flowchart LR
-    subgraph Web["Next.js 14 App Router"]
+    subgraph Web["Next.js 16 App Router"]
         UI["Dashboard · Evidence · Cases · Transfers<br/>QR Scanner · Analytics · Admin"]
-        MW["Edge middleware<br/>JWT session (jose)"]
+        MW["Request proxy<br/>JWT session (jose)"]
         API["Route handlers /api/*<br/>Zod validation · RBAC · serverError()"]
     end
 
     PG[("PostgreSQL 15<br/>Prisma ORM")]
-    Redis[("Redis 7<br/>WebAuthn challenges<br/>Bull report queue")]
+    Redis[("Redis 7<br/>WebAuthn challenges<br/>BullMQ report queue")]
     Worker["Report worker<br/>PDF + QR → Cloudinary"]
     IPFS["Pinata IPFS"]
     Chain["Polygon<br/>ChainOfCustody.sol"]
@@ -51,13 +51,13 @@ flowchart LR
 
 ## Tech Stack
 
-- **App:** Next.js 14 (App Router, route handlers, Edge middleware), React 18, TypeScript (strict), Tailwind CSS, Recharts, TanStack Query
-- **Data:** PostgreSQL 15 via Prisma, and Redis 7 (ioredis) with a Bull job queue
+- **App:** Next.js 16 (App Router, route handlers, request proxy), React 19, TypeScript (strict), Tailwind CSS, Recharts, TanStack Query
+- **Data:** PostgreSQL 15 via Prisma, and Redis 7 (ioredis) with a BullMQ job queue
 - **Auth:** JWT sessions (jose, httpOnly cookie), bcrypt passwords, WebAuthn passkeys (`@simplewebauthn`) and Ethereum wallet linking
 - **Blockchain:** Solidity 0.8.24, OpenZeppelin AccessControl, Hardhat, ethers v6 and Polygon
 - **Cryptography:** SHA-256 evidence hashing, Merkle checkpoints, snarkjs Groth16 proofs
 - **Integrations:** Pinata (IPFS), Cloudinary (evidence photos and report PDFs), SendGrid (e-mail), Twilio (SMS), html5-qrcode
-- **Ops:** Docker Compose (Postgres, Redis and web) and a next-pwa service worker
+- **Ops:** Docker Compose (Postgres, Redis and web)
 
 ## Local Setup
 
