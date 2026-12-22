@@ -1,4 +1,4 @@
-:HL["/ChainProof/_next/static/chunks/0rucq5p6exss8.css","style"]
+:HL["/ChainProof/_next/static/chunks/2ymqguko6fmmj.css","style"]
 :HL["/ChainProof/_next/static/media/chakra_500-s.p.11mdtl8k98zbq.ttf","font",{"crossOrigin":"","type":"font/ttf"}]
 :HL["/ChainProof/_next/static/media/chakra_600-s.p.3c3-se040-0ga.ttf","font",{"crossOrigin":"","type":"font/ttf"}]
 :HL["/ChainProof/_next/static/media/chakra_700-s.p.2tzib_7dgoksd.ttf","font",{"crossOrigin":"","type":"font/ttf"}]
@@ -10,4 +10,4 @@
 :HL["/ChainProof/_next/static/media/plex_600-s.p.0aan_9b2i9ip8.ttf","font",{"crossOrigin":"","type":"font/ttf"}]
 :HL["/ChainProof/techmines-logo.jpg","image"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"kSsnvN5lyz59K4qjVIO9_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"KWiv_zSLzKqhyMPNmU4xr","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
