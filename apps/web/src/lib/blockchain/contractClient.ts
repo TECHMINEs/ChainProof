@@ -14,7 +14,10 @@ if (!privateKey) {
 
 let provider: ethers.JsonRpcProvider | ethers.AbstractProvider;
 try {
-  provider = new ethers.JsonRpcProvider(rpcUrl);
+  const connection = new ethers.FetchRequest(rpcUrl);
+  connection.timeout = 15_000;
+  // No response cache: a cached nonce makes a second transaction sent soon after the first one fail
+  provider = new ethers.JsonRpcProvider(connection, undefined, { cacheTimeout: -1 });
 } catch {
   provider = ethers.getDefaultProvider();
 }
@@ -46,4 +49,18 @@ export const contractClient = wallet
   ? new ethers.Contract(targetAddress, abi, wallet)
   : new ethers.Contract(targetAddress, abi, provider);
 
-export const signerAvailable = !!wallet;
+/** False when no key or contract address is set; transfers then stay off chain until they are synced. */
+export const chainConfigured = !!wallet && targetAddress !== ethers.ZeroAddress;
+
+// Shared by every route in this process, which may each hold their own copy of this module
+const shared = globalThis as unknown as { chainQueue?: Promise<unknown> };
+
+/** Sends one transaction at a time, so that two never take the same nonce, then waits for the receipt. */
+export async function sendTransaction(method: string, ...args: unknown[]): Promise<ethers.TransactionReceipt> {
+  const sent: Promise<ethers.ContractTransactionResponse> = (shared.chainQueue ?? Promise.resolve())
+    .then(() => contractClient.getFunction(method).send(...args));
+  shared.chainQueue = sent.catch(() => undefined);
+  const receipt = await (await sent).wait();
+  if (!receipt) throw new Error(`No receipt for ${method}`);
+  return receipt;
+}

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
-import { contractClient } from '@/lib/blockchain/contractClient';
+import { sendTransaction } from '@/lib/blockchain/contractClient';
 import { serverError } from '@/lib/http/errors';
 
 export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
@@ -26,10 +26,9 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
     });
 
     // Attempt to flag on chain if synced
-    if (evidence.blockchainTxHash) {
+    if (evidence.chainSyncStatus === 'SYNCED') {
       try {
-        const tx = await contractClient.flagEvidence(evidence.evidenceNumber);
-        await tx.wait();
+        await sendTransaction('flagEvidence', evidence.evidenceNumber);
       } catch (err) {
         console.warn('Failed to flag on blockchain', err);
         // Continue anyway since DB was updated

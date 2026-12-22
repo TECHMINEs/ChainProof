@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
-import { contractClient } from '@/lib/blockchain/contractClient';
+import { registerEvidenceOnChain } from '@/lib/blockchain/custody';
 import { serverError } from '@/lib/http/errors';
 
 export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
@@ -18,36 +18,21 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
     });
 
     if (!evidence) return NextResponse.json({ error: 'Not Found' }, { status: 404 });
-    if (evidence.blockchainTxHash) {
+    if (evidence.chainSyncStatus === 'SYNCED') {
       return NextResponse.json({ error: 'Already synced to blockchain' }, { status: 400 });
     }
 
     // The signing wallet needs REGISTRAR_ROLE or ADMIN_ROLE on the contract.
-    let txHash = '';
-    let blockNumber = 0;
-
+    let updated;
     try {
-      const tx = await contractClient.registerEvidence(
-        evidence.evidenceNumber,
-        evidence.sha256Hash || ''
-      );
-      const receipt = await tx.wait();
-      
-      txHash = receipt.hash;
-      blockNumber = receipt.blockNumber;
+      updated = await registerEvidenceOnChain(evidence);
     } catch (err) {
       console.error('Contract transaction failed', err);
       return NextResponse.json({ error: 'Blockchain transaction failed' }, { status: 500 });
     }
-
-    const updated = await prisma.evidence.update({
-      where: { id: params.id },
-      data: {
-        blockchainTxHash: txHash,
-        blockchainBlockNumber: blockNumber,
-        chainSyncStatus: 'SYNCED',
-      }
-    });
+    if (updated.chainSyncStatus !== 'SYNCED') {
+      return NextResponse.json({ error: 'The blockchain already holds a different hash for this evidence' }, { status: 409 });
+    }
 
     return NextResponse.json({ data: updated });
   } catch (error) {

@@ -1,0 +1,13 @@
+# Keeps local secrets, installs and builds out of the image
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/out
+**/.uploads
+**/artifacts
+**/cache
+**/typechain-types
+**/*.tsbuildinfo
+.git
+.DS_Store

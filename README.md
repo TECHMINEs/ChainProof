@@ -71,7 +71,7 @@ bash scripts/setup.sh                  # starts Postgres + Redis, pushes the Pri
 npm run dev                            # http://localhost:3000
 ```
 
-Other keys are optional. Without Pinata, Polygon, Cloudinary, SendGrid or Twilio credentials, those features degrade gracefully.
+Other keys are optional. Without Cloudinary, evidence photos and report PDFs are kept in `apps/web/.uploads/`. Without Pinata, each exhibit gets a simulated CID and the IPFS check is skipped. Without a contract address and key, transfers stay off chain until they are synced. Without SendGrid or Twilio, no e-mail or SMS is sent.
 
 **Seeded admin:** Employee ID `ADMIN-001`, password `admin-password-2026`. Change it immediately outside local development.
 
@@ -87,7 +87,7 @@ npm run worker
 
 ```bash
 cp .env.example .env
-docker compose up --build              # web :3000 · Postgres :5432 · Redis :6379
+docker compose up --build              # web :3000 · Postgres :5432 · Redis :6379 · report worker
 ```
 
 **Builds:**
@@ -106,12 +106,14 @@ The demo's data lives in `apps/web/src/lib/demo/` and uses the shared `@chainpro
 cd apps/contracts
 npx hardhat test                       # 3 passing
 npx hardhat node                       # local chain, in one terminal
-npm run deploy                         # deploy, in another; copy the address into CHAIN_OF_CUSTODY_CONTRACT_ADDRESS
+npm run deploy                         # deploy to it, in another terminal
 ```
+
+Then set two values in `apps/web/.env.local`: the printed address as `CHAIN_OF_CUSTODY_CONTRACT_ADDRESS`, and the private key of the node's Account #0 as `ADMIN_PRIVATE_KEY`. The chain is lost when the node stops, so deploy again after a restart.
 
 ## Key Features
 
-- **Evidence registration:** each exhibit gets a SHA-256 metadata hash, an IPFS CID, a photo with EXIF/GPS extraction, a QR label and an on-chain `registerEvidence` record.
+- **Evidence registration:** each exhibit gets a SHA-256 metadata hash, an IPFS CID, a photo with EXIF/GPS extraction and a QR label. Its hash is recorded on chain with its first accepted transfer, or earlier when an admin or registrar syncs it.
 - **Signed custody transfers:** the receiving officer accepts by signing with a passkey or their linked Ethereum wallet. The server verifies the signature against that officer's registered key and stores it with the transfer, so it can be checked again later. Each hand-off also has a Groth16 proof binding both officers, a combined data hash and on-chain `recordTransfer`.
 - **Admin acceptance on the record:** an admin can accept for another officer only with their own signature and a written reason, and never for a transfer they started. The stored signature, the sender's notification and a flagged audit entry all name the admin, the officer and the reason.
 - **Three-layer integrity verification:** database, IPFS and blockchain are compared, discrepancies are scored, and admins are alerted automatically on tampering.
@@ -133,7 +135,7 @@ npm run deploy                         # deploy, in another; copy the address in
 
 ## Known Limitations
 
-- **ZK proofs fall back to simulation:** the Circom circuit artefacts (`public/zk/transfer.wasm`, `transfer_final.zkey`) are not committed. Until they are generated, transfers store a clearly marked simulated proof.
+- **ZK proofs fall back to simulation:** the Circom circuit artefacts (`public/zk/transfer_js/transfer.wasm` and `public/zk/transfer_final.zkey`) are not committed. Until they are generated, transfers store a clearly marked simulated proof.
 - **Adding a signing method needs only a signed-in session:** registering a passkey or linking a wallet does not ask for the password again. Each one is written to the audit log.
 - **Signatures are stored off-chain:** the on-chain `recordTransfer` entry holds the receiving officer's address and the combined data hash, not the signature or the fact that an admin accepted.
 - **Older transfers may be unsigned:** transfers accepted before signatures were enforced hold placeholder text, and the transfers page shows them as "No verified signature".

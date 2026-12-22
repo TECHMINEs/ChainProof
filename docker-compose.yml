@@ -35,7 +35,7 @@ services:
       dockerfile: apps/web/Dockerfile
     ports:
       - "3000:3000"
-    environment:
+    environment: &app-env
       DATABASE_URL: postgresql://${POSTGRES_USER:-chainproof}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-chainproof}
       REDIS_URL: redis://redis:6379
       NODE_ENV: production
@@ -56,12 +56,26 @@ services:
       TWILIO_PHONE_NUMBER: ${TWILIO_PHONE_NUMBER}
       RP_ID: ${RP_ID}
       EXPECTED_ORIGIN: ${EXPECTED_ORIGIN}
-    depends_on:
+    volumes:
+      - uploads:/app/apps/web/.uploads
+    depends_on: &app-deps
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
 
+  # Turns queued report jobs into PDFs
+  worker:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    command: npm run worker
+    environment: *app-env
+    volumes:
+      - uploads:/app/apps/web/.uploads
+    depends_on: *app-deps
+
 volumes:
   pgdata:
   redisdata:
+  uploads:

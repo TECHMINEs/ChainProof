@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
-import { contractClient } from '@/lib/blockchain/contractClient';
+import { sendTransaction } from '@/lib/blockchain/contractClient';
 import { MerkleTree } from '@chainproof/crypto/src/merkle';
 import { serverError } from '@/lib/http/errors';
 
@@ -33,8 +33,7 @@ export async function POST() {
     let txHash = '';
     let blockNumber = 0;
     try {
-      const tx = await contractClient.recordMerkleCheckpoint(batchId, root);
-      const receipt = await tx.wait();
+      const receipt = await sendTransaction('recordMerkleCheckpoint', batchId, root);
       txHash = receipt.hash;
       blockNumber = receipt.blockNumber;
     } catch (err) {

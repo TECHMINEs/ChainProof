@@ -17,7 +17,8 @@ export async function GET(_req: Request, props: { params: Promise<{ reportId: st
       return NextResponse.json({ error: 'Report not available' }, { status: 404 });
     }
 
-    return NextResponse.redirect(report.pdfUrl);
+    // Set by hand because a locally stored report has a relative address, which redirect() refuses
+    return new NextResponse(null, { status: 307, headers: { Location: report.pdfUrl } });
   } catch (error) {
     return serverError('/api/reports/download/[reportId]', error, 'Internal Server Error');
   }

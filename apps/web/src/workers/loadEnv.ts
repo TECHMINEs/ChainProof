@@ -2,4 +2,7 @@
 import path from 'path';
 import { loadEnvConfig } from '@next/env';
 
-loadEnvConfig(path.join(__dirname, '../..'));
+const webRoot = path.join(__dirname, '../..');
+loadEnvConfig(webRoot);
+// The same folder the web app uses, whichever directory the worker is started from
+process.env.UPLOAD_DIR ||= path.join(webRoot, '.uploads');

@@ -1,7 +1,7 @@
 FROM node:20-alpine AS base
 
-# Install dependencies for native modules
-RUN apk add --no-cache libc6-compat python3 make g++
+# Build tools for native modules, and OpenSSL for the Prisma engine
+RUN apk add --no-cache libc6-compat openssl python3 make g++
 
 WORKDIR /app
 

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
-import { logAudit } from '@/lib/audit/logger';
 import { checkMayAccept } from '@/lib/transfers/acceptance';
 import { signTransferSchema, verifyTransferSignature } from '@/lib/transfers/verifySignature';
 import type { SignerIdentity, TransferSignatureRecord } from '@chainproof/types';
@@ -117,69 +116,13 @@ export async function POST(request: Request, props: { params: Promise<{ id: stri
     });
 
     try {
-      const { contractClient, signerAvailable } = await import('@/lib/blockchain/contractClient');
-      const contractAddress = process.env.CHAIN_OF_CUSTODY_CONTRACT_ADDRESS;
-
-      if (signerAvailable && contractAddress && contractAddress !== '0x0000000000000000000000000000000000000000') {
-        const { ethers } = await import('ethers');
-
-        // 1. Ensure evidence is registered on chain
-        try {
-          const evidenceRecord = await contractClient.evidenceRecords(transfer.evidence.evidenceNumber);
-          if (!evidenceRecord.exists) {
-            const regTx = await contractClient.registerEvidence(
-              transfer.evidence.evidenceNumber,
-              transfer.evidence.sha256Hash || ethers.keccak256(ethers.toUtf8Bytes(transfer.evidence.evidenceNumber))
-            );
-            await regTx.wait();
-          }
-        } catch (regErr) {
-          console.warn('Evidence on-chain registration check/action note:', regErr);
-        }
-
-        // 2. Fetch receiving officer's wallet address
-        const toOfficerUser = await prisma.user.findUnique({ where: { id: transfer.toUserId } });
-        const toOfficerAddress = (toOfficerUser?.walletAddress && ethers.isAddress(toOfficerUser.walletAddress))
-          ? toOfficerUser.walletAddress
-          : ethers.ZeroAddress;
-
-        const locationStr = transfer.address || 'Forensic Custody Facility';
-        const combinedHash = transfer.combinedDataHash || ethers.keccak256(ethers.toUtf8Bytes(transfer.id));
-
-        // 3. Record transfer on Polygon smart contract
-        const tx = await contractClient.recordTransfer(
-          transfer.id,
-          transfer.evidence.evidenceNumber,
-          combinedHash,
-          locationStr,
-          toOfficerAddress,
-          Boolean(transfer.zkVerified)
-        );
-        const receipt = await tx.wait();
-
-        // 4. Persist on-chain receipt
-        updated = await prisma.transfer.update({
-          where: { id: params.id },
-          data: {
-            blockchainTxHash: receipt.hash,
-            blockchainBlockNumber: receipt.blockNumber,
-            syncedToChainAt: new Date(),
-          }
-        });
-
-        await logAudit({
-          userId: signedBy.userId,
-          action: 'TRANSFER_SYNCED_CHAIN',
-          entityType: 'Transfer',
-          entityId: params.id,
-          details: { txHash: receipt.hash, blockNumber: receipt.blockNumber },
-          ipAddress,
-          userAgent,
-          severity: 'MEDIUM',
-        });
+      const { chainConfigured } = await import('@/lib/blockchain/contractClient');
+      if (chainConfigured) {
+        const { recordTransferOnChain } = await import('@/lib/blockchain/custody');
+        updated = await recordTransferOnChain(transfer, { userId: signedBy.userId, ipAddress, userAgent });
       }
     } catch (chainErr) {
-      console.warn('Polygon blockchain recordTransfer skipped or failed:', chainErr);
+      console.warn('Transfer accepted but not recorded on chain; it can be synced later:', chainErr);
     }
 
     try {

@@ -1,5 +1,8 @@
 import crypto from 'crypto';
 
+/** True for the stand-in made below when Pinata is not used: nothing is stored on IPFS under it. */
+export const isSimulatedCid = (cid: string) => /^Qm[0-9a-f]{44}$/.test(cid);
+
 export async function uploadJSONToIPFS(jsonBody: unknown): Promise<string> {
   const PINATA_JWT = process.env.PINATA_JWT || '';
   const PINATA_API_KEY = process.env.PINATA_API_KEY || '';

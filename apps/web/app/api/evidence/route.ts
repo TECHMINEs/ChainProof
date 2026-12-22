@@ -8,6 +8,7 @@ import { hashEvidenceMetadata, extractExifFromBuffer } from '@chainproof/crypto/
 import { addReportJob } from '@/lib/queue/reportQueue';
 import { logAudit } from '@/lib/audit/logger';
 import { evidenceAccessFilter } from '@/lib/evidence/access';
+import { evidenceMetadata } from '@/lib/evidence/metadata';
 import { EVIDENCE_TYPES, EVIDENCE_STATUSES } from '@chainproof/types';
 import QRCode from 'qrcode';
 import { z } from 'zod';
@@ -78,8 +79,11 @@ export async function POST(request: Request) {
     const type = typeResult.data;
     const description = formData.get('description') as string;
     const quantity = parseInt(formData.get('quantity') as string || '1');
-    const unit = formData.get('unit') as string;
-    const collectionDate = formData.get('collectionDate') as string;
+    const unit = formData.get('unit') as string | null;
+    const collectionDate = new Date(formData.get('collectionDate') as string);
+    if (Number.isNaN(collectionDate.getTime())) {
+      return NextResponse.json({ error: 'Invalid collection date' }, { status: 400 });
+    }
     const collectionLocation = formData.get('collectionLocation') as string;
     const collectionLatitude = parseFloat(formData.get('collectionLatitude') as string) || undefined;
     const collectionLongitude = parseFloat(formData.get('collectionLongitude') as string) || undefined;
@@ -104,7 +108,7 @@ export async function POST(request: Request) {
       const seq = String(counter.sequence).padStart(6, '0');
       const evidenceNumber = `EV-${year}-${seq}`;
 
-      const metadata = {
+      const metadata = evidenceMetadata({
         evidenceNumber,
         caseId,
         description,
@@ -113,8 +117,8 @@ export async function POST(request: Request) {
         collectionDate,
         collectionLocation,
         registrarId: session.user.id,
-        imageUrl
-      };
+        imageUrls: [imageUrl],
+      });
 
       const sha256Hash = hashEvidenceMetadata(metadata);
       const ipfsCid = await uploadJSONToIPFS(metadata);
@@ -130,7 +134,7 @@ export async function POST(request: Request) {
           description,
           quantity,
           unit,
-          collectionDate: new Date(collectionDate),
+          collectionDate,
           collectionLocation,
           collectionLatitude,
           collectionLongitude,

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import { localDateTime } from '@/lib/localDateTime'
 import type { Case } from '@chainproof/types'
 
 const PRIORITY_OPTIONS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
@@ -17,7 +18,7 @@ function NewCaseModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
     caseNumber: '',
     title: '',
     description: '',
-    incidentDate: new Date().toISOString().slice(0, 16),
+    incidentDate: localDateTime(),
     incidentLocation: '',
     priority: 'MEDIUM',
     courtName: '',

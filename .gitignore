@@ -20,6 +20,9 @@ apps/contracts/artifacts/
 apps/contracts/cache/
 apps/contracts/typechain-types/
 
+# Files kept locally when Cloudinary is not set up
+.uploads/
+
 # Environment files
 .env
 .env*.local

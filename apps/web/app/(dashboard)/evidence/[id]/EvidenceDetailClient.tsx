@@ -85,7 +85,7 @@ export default function EvidenceDetailsPage() {
         <div className="space-y-6">
           <div className="bg-black dark:bg-[#050505] rounded-xl p-6 border border-line dark:border-line shadow-sm flex flex-col items-center justify-center">
             <h3 className="font-bold mb-4 dark:text-white">Integrity Score</h3>
-            <IntegrityScoreRing score={evidence.integrityScore} size={160} />
+            <IntegrityScoreRing score={integrity?.integrityScore ?? evidence.integrityScore} size={160} />
             <p className="text-xs text-center text-neutral-500 mt-4">Calculated across 3 storage layers</p>
           </div>
 

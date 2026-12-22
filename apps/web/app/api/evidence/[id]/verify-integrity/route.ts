@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
 import { contractClient } from '@/lib/blockchain/contractClient';
+import { isSimulatedCid } from '@/lib/ipfs/pinataClient';
+import { evidenceMetadata } from '@/lib/evidence/metadata';
 import { computeIntegrityScore, hashEvidenceMetadata } from '@chainproof/crypto/src/hash';
 
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
@@ -19,26 +21,15 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     }
 
     // 1. Re-hash DB values
-    const metadataForHash = {
-      evidenceNumber: evidence.evidenceNumber,
-      caseId: evidence.caseId,
-      description: evidence.description,
-      quantity: evidence.quantity,
-      unit: evidence.unit || 'null',
-      collectionDate: new Date(evidence.collectionDate).toISOString(),
-      collectionLocation: evidence.collectionLocation,
-      registrarId: evidence.registrarId,
-      imageUrl: evidence.imageUrls[0] || 'null'
-    };
-    const currentDbHash = hashEvidenceMetadata(metadataForHash);
+    const currentDbHash = hashEvidenceMetadata(evidenceMetadata(evidence));
     const dbMatches = currentDbHash === evidence.sha256Hash;
 
-    // 2. Fetch IPFS Hash
+    // 2. Fetch IPFS Hash. A copy that cannot be fetched is unchecked, which is not the same as tampered.
     let ipfsMatches = false;
     let ipfsHash = '';
-    if (evidence.ipfsCid) {
+    if (evidence.ipfsCid && !isSimulatedCid(evidence.ipfsCid)) {
       try {
-        const ipfsRes = await fetch(`https://gateway.pinata.cloud/ipfs/${evidence.ipfsCid}`);
+        const ipfsRes = await fetch(`https://gateway.pinata.cloud/ipfs/${evidence.ipfsCid}`, { signal: AbortSignal.timeout(8000) });
         if (ipfsRes.ok) {
           const ipfsData = await ipfsRes.json();
           ipfsHash = hashEvidenceMetadata(ipfsData);
@@ -62,7 +53,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
       console.warn('Contract Fetch failed');
     }
 
-    const ipfsChecked = !!evidence.ipfsCid;
+    const ipfsChecked = !!ipfsHash;
     const chainChecked = !!contractHash;
     const integrityScore = computeIntegrityScore(dbMatches, ipfsChecked, ipfsMatches, chainChecked, chainMatches);
 
@@ -71,14 +62,13 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     if (ipfsChecked && !ipfsMatches) discrepancies.push({ layer: 'ipfs', expected: evidence.sha256Hash, received: ipfsHash, description: 'IPFS data mismatch' });
     if (chainChecked && !chainMatches) discrepancies.push({ layer: 'chain', expected: evidence.sha256Hash, received: contractHash, description: 'Contract data mismatch' });
 
-    // Update DB with latest score if changed
-    if (integrityScore !== evidence.integrityScore) {
-      await prisma.evidence.update({
-        where: { id: params.id },
-        data: { integrityScore, lastVerifiedAt: new Date() }
-      });
+    await prisma.evidence.update({
+      where: { id: params.id },
+      data: { integrityScore, lastVerifiedAt: new Date() }
+    });
 
-      // Alert admins when integrity is compromised.
+    // Alert admins when integrity is compromised, once per change of score.
+    if (integrityScore !== evidence.integrityScore) {
       if (integrityScore < 100) {
         try {
           const admins = await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true } });

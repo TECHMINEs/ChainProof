@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import { localDateTime } from '@/lib/localDateTime'
 import type { Case } from '@chainproof/types'
 
 export default function RegisterEvidencePage() {
@@ -13,7 +14,7 @@ export default function RegisterEvidencePage() {
     description: '',
     quantity: '1',
     unit: 'item',
-    collectionDate: new Date().toISOString().slice(0, 16),
+    collectionDate: localDateTime(),
     collectionLocation: '',
   })
   const [file, setFile] = useState<File | null>(null)
@@ -45,7 +46,9 @@ export default function RegisterEvidencePage() {
     setError('')
 
     const data = new FormData()
-    Object.entries(formData).forEach(([k, v]) => data.append(k, v))
+    // Sent in UTC, so the server's own time zone cannot shift it
+    const fields = { ...formData, collectionDate: new Date(formData.collectionDate).toISOString() }
+    Object.entries(fields).forEach(([k, v]) => data.append(k, v))
     data.append('file', file)
 
     if (coords) {

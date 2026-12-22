@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getSession } from '@/lib/auth/session';
 import redis from '@/lib/redis/client';
+import { chainConfigured } from '@/lib/blockchain/contractClient';
 import { serverError } from '@/lib/http/errors';
 
 export async function GET() {
@@ -40,7 +41,9 @@ export async function GET() {
       health.status = 'ERROR';
     }
 
-    try {
+    if (!process.env.PINATA_JWT) {
+      health.services.pinata.status = 'NOT_CONFIGURED';
+    } else try {
       const start = Date.now();
       const res = await fetch('https://api.pinata.cloud/data/testAuthentication', {
         headers: { Authorization: `Bearer ${process.env.PINATA_JWT}` }
@@ -56,7 +59,9 @@ export async function GET() {
       health.status = 'ERROR';
     }
 
-    try {
+    if (!chainConfigured) {
+      health.services.polygonRpc.status = 'NOT_CONFIGURED';
+    } else try {
       const start = Date.now();
       const res = await fetch(process.env.POLYGON_RPC_URL || 'http://127.0.0.1:8545', {
         method: 'POST',
