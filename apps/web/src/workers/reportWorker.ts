@@ -1,4 +1,5 @@
 // Report queue worker. Run as its own process: npx ts-node apps/web/src/workers/reportWorker.ts
+import './loadEnv';
 import { Worker } from 'bullmq';
 import { queueConnection, REPORT_QUEUE, type ReportJob } from '../lib/queue/reportQueue';
 import prisma from '../lib/prisma';
